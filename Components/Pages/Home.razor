@@ -1,0 +1,19 @@
+@page "/"
+@inject AuthService Auth
+
+<div class="text-center py-5">
+    <h1 class="display-4 fw-bold">Library Management System</h1>
+    <p class="lead text-muted">Search, borrow, and return books easily.</p>
+
+    @if (Auth.IsLoggedIn)
+    {
+        <a href="/books" class="btn btn-primary btn-lg mt-3">Browse Books</a>
+    }
+    else
+    {
+        <div class="mt-4 d-flex justify-content-center gap-3">
+            <a href="/login"    class="btn btn-primary btn-lg">Login</a>
+            <a href="/register" class="btn btn-outline-primary btn-lg">Register</a>
+        </div>
+    }
+</div>

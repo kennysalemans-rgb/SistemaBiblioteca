@@ -1,0 +1,28 @@
+@inherits LayoutComponentBase
+@inject AuthService Auth
+
+<div class="d-flex flex-column min-vh-100">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark px-4">
+        <a class="navbar-brand fw-bold" href="/">LibrarySystem</a>
+        <div class="ms-auto d-flex gap-2 align-items-center">
+            @if (Auth.IsLoggedIn)
+            {
+                <span class="text-light me-2">User: @Auth.CurrentUser!.Name</span>
+                <a class="btn btn-sm btn-outline-light" href="/logout">Logout</a>
+            }
+            else
+            {
+                <a class="btn btn-sm btn-outline-light" href="/login">Login</a>
+                <a class="btn btn-sm btn-light" href="/register">Register</a>
+            }
+        </div>
+    </nav>
+
+    <div class="container my-4 flex-grow-1">
+        @Body
+    </div>
+
+    <footer class="text-center text-muted py-3 border-top">
+        <small>Library Management System &#169; 2026</small>
+    </footer>
+</div>

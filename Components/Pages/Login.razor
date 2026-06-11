@@ -1,0 +1,48 @@
+@page "/login"
+@rendermode InteractiveServer
+@inject AuthService Auth
+@inject NavigationManager Nav
+
+<div class="row justify-content-center">
+    <div class="col-md-4">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h3 class="card-title mb-4 text-center">Login</h3>
+
+                @if (!string.IsNullOrEmpty(errorMessage))
+                {
+                    <div class="alert alert-danger">@errorMessage</div>
+                }
+
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <input type="email" class="form-control" @bind="email" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Password</label>
+                    <input type="password" class="form-control" @bind="password" />
+                </div>
+                <button class="btn btn-primary w-100" @onclick="DoLogin">Login</button>
+
+                <p class="text-center mt-3 mb-0">
+                    No account? <a href="/register">Register</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string email        = string.Empty;
+    private string password     = string.Empty;
+    private string errorMessage = string.Empty;
+
+    private async Task DoLogin()
+    {
+        var (success, msg) = await Auth.LoginAsync(email, password);
+        if (success)
+            Nav.NavigateTo("/books");
+        else
+            errorMessage = msg;
+    }
+}

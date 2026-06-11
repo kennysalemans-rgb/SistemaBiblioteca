@@ -1,0 +1,195 @@
+@page "/books"
+@rendermode InteractiveServer
+@inject LibraryService LibSvc
+@inject AuthService Auth
+@inject NavigationManager Nav
+
+<h2 class="mb-4">Book Collection</h2>
+
+@if (!Auth.IsLoggedIn)
+{
+    <div class="alert alert-warning">
+        Please <a href="/login">login</a> to borrow or return books.
+    </div>
+}
+else
+{
+    <div class="alert alert-info">
+        Books borrowed: <strong>@activeLoanCount / @LibSvc.GetBorrowLimit()</strong>
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(message))
+{
+    <div class="alert @messageClass alert-dismissible">
+        @message
+        <button type="button" class="btn-close" @onclick="() => message = string.Empty"></button>
+    </div>
+}
+
+<!-- (5pts) Search -->
+<div class="input-group mb-4" style="max-width:500px;">
+    <input class="form-control" placeholder="Search by title..." @bind="searchQuery" @bind:event="oninput" />
+    <button class="btn btn-outline-secondary" @onclick="ClearSearch">✕</button>
+</div>
+
+<!-- Book table -->
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th>Title</th>
+                <th>Author</th>
+                <th>ISBN</th>
+                <th>Status</th>
+                @if (Auth.IsLoggedIn)
+                {
+                    <th>Action</th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var book in FilteredBooks)
+            {
+                <tr>
+                    <td>@book.Title</td>
+                    <td>@book.Author</td>
+                    <td><small class="text-muted">@book.ISBN</small></td>
+                    <td>
+                        @if (book.IsCheckedOut)
+                        {
+                            <span class="badge bg-danger">Checked Out</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-success">Available</span>
+                        }
+                    </td>
+                    @if (Auth.IsLoggedIn)
+                    {
+                        <td>
+                            @if (!book.IsCheckedOut)
+                            {
+                                <button class="btn btn-sm btn-primary"
+                                        @onclick="() => CheckOut(book.Id)">
+                                    Borrow
+                                </button>
+                            }
+                            else
+                            {
+                                <button class="btn btn-sm btn-warning"
+                                        @onclick="() => Return(book.Id)">
+                                    Return
+                                </button>
+                            }
+                        </td>
+                    }
+                </tr>
+            }
+            @if (!FilteredBooks.Any())
+            {
+                <tr>
+                    <td colspan="5" class="text-center text-muted py-4">
+                        @if (string.IsNullOrWhiteSpace(searchQuery))
+                        {
+                            <span>No books in the library.</span>
+                        }
+                        else
+                        {
+                            <span>❌ "<strong>@searchQuery</strong>" was not found in the collection.</span>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (Auth.IsLoggedIn)
+{
+    <hr />
+    <h5>Add New Book</h5>
+    <div class="row g-2" style="max-width:600px;">
+        <div class="col-md-5">
+            <input class="form-control" placeholder="Title" @bind="newTitle" />
+        </div>
+        <div class="col-md-4">
+            <input class="form-control" placeholder="Author" @bind="newAuthor" />
+        </div>
+        <div class="col-md-3">
+            <input class="form-control" placeholder="ISBN" @bind="newISBN" />
+        </div>
+        <div class="col-12">
+            <button class="btn btn-success" @onclick="AddBook">Add Book</button>
+        </div>
+    </div>
+}
+
+@code {
+    private List<Book> allBooks = new();
+    private string searchQuery = string.Empty;
+    private string message = string.Empty;
+    private string messageClass = "alert-success";
+    private int activeLoanCount = 0;
+
+    private string newTitle  = string.Empty;
+    private string newAuthor = string.Empty;
+    private string newISBN   = string.Empty;
+
+    private IEnumerable<Book> FilteredBooks =>
+        string.IsNullOrWhiteSpace(searchQuery)
+            ? allBooks
+            : allBooks.Where(b => b.Title.Contains(searchQuery, StringComparison.OrdinalIgnoreCase));
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadBooks();
+    }
+
+    private async Task LoadBooks()
+    {
+        allBooks = await LibSvc.GetAllBooksAsync();
+        if (Auth.IsLoggedIn)
+            activeLoanCount = await LibSvc.GetActiveLoanCountAsync(Auth.CurrentUser!.Id);
+    }
+
+    private async Task CheckOut(int bookId)
+    {
+        if (!Auth.IsLoggedIn) { Nav.NavigateTo("/login"); return; }
+
+        var (success, msg) = await LibSvc.CheckOutBookAsync(bookId, Auth.CurrentUser!.Id);
+        SetMessage(msg, success);
+        await LoadBooks();
+    }
+
+    private async Task Return(int bookId)
+    {
+        if (!Auth.IsLoggedIn) { Nav.NavigateTo("/login"); return; }
+
+        var (success, msg) = await LibSvc.ReturnBookAsync(bookId, Auth.CurrentUser!.Id);
+        SetMessage(msg, success);
+        await LoadBooks();
+    }
+
+    private async Task AddBook()
+    {
+        if (string.IsNullOrWhiteSpace(newTitle) || string.IsNullOrWhiteSpace(newAuthor))
+        {
+            SetMessage("Title and author are required.", false);
+            return;
+        }
+
+        await LibSvc.AddBookAsync(new Book { Title = newTitle.Trim(), Author = newAuthor.Trim(), ISBN = newISBN.Trim() });
+        SetMessage($"\"{newTitle}\" added successfully.", true);
+        newTitle = newAuthor = newISBN = string.Empty;
+        await LoadBooks();
+    }
+
+    private void ClearSearch() => searchQuery = string.Empty;
+
+    private void SetMessage(string msg, bool success)
+    {
+        message      = msg;
+        messageClass = success ? "alert-success" : "alert-danger";
+    }
+}

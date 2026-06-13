@@ -60,3 +60,4 @@ app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
 app.Run();
+// Prueba GitHub Copilot: "Agrega un comentario al final del código"

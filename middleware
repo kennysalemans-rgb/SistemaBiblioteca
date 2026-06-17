@@ -1,0 +1,125 @@
+    <Folder Include="middlewere\" />
+using LibraryBlazor.Middleware;
+using System.Security.Claims;
+using Microsoft.AspNetCore.DataProtection;
+using LibraryBlazor.Data;
+using LibraryBlazor.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace LibraryBlazor.Middleware;
+
+public class AuthenticationMiddleware
+{
+    private const string CookieName = "LibraryAuth";
+    private readonly RequestDelegate _next;
+    private readonly IDataProtector _protector;
+
+    // ajusta esto a las rutas que realmente quieras proteger en tu app
+    private static readonly string[] ProtectedPaths = { "/books", "/profile" };
+
+    public AuthenticationMiddleware(RequestDelegate next, IDataProtectionProvider dataProtectionProvider)
+    {
+        _next = next;
+        _protector = dataProtectionProvider.CreateProtector("LibraryBlazor.AuthCookie");
+    }
+
+    public async Task InvokeAsync(HttpContext context, LibraryContext db)
+    {
+        User? user = null;
+        var cookie = context.Request.Cookies[CookieName];
+
+        if (!string.IsNullOrEmpty(cookie))
+        {
+            try
+            {
+                var userId = int.Parse(_protector.Unprotect(cookie));
+                user = await db.Users.FindAsync(userId);
+            }
+            catch
+            {
+                // cookie inválida, manipulada o expirada -> se ignora, sigue como anónimo
+            }
+        }
+
+        if (user != null)
+        {
+            var identity = new ClaimsIdentity(new[]
+            {
+                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
+                new Claim(ClaimTypes.Name, user.Name),
+                new Claim(ClaimTypes.Email, user.Email)
+            }, authenticationType: "LibraryAuth");
+
+            context.User = new ClaimsPrincipal(identity);
+        }
+        else if (ProtectedPaths.Any(p => context.Request.Path.StartsWithSegments(p)))
+        {
+            context.Response.Redirect("/login");
+            return; // corta el pipeline aquí, no llama a _next
+        }
+
+        await _next(context);
+    }
+}private const string CookieName = "LibraryAuth";
+private readonly RequestDelegate _next;
+private readonly IDataProtector _protector;
+
+// ajusta esto a las rutas que realmente quieras proteger en tu app
+private static readonly string[] ProtectedPaths = { "/books", "/profile" };
+
+public AuthenticationMiddleware(RequestDelegate next, IDataProtectionProvider dataProtectionProvider)
+{
+_next = next;
+_protector = dataProtectionProvider.CreateProtector("LibraryBlazor.AuthCookie");
+}
+
+public async Task InvokeAsync(HttpContext context, LibraryContext db)
+{
+User? user = null;
+var cookie = context.Request.Cookies[CookieName];
+
+if (!string.IsNullOrEmpty(cookie))
+{
+try
+{
+var userId = int.Parse(_protector.Unprotect(cookie));
+user = await db.Users.FindAsync(userId);
+}
+catch
+{
+// cookie inválida, manipulada o expirada -> se ignora, sigue como anónimo
+}
+}
+
+if (user != null)
+{
+var identity = new ClaimsIdentity(new[]
+{
+new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
+new Claim(ClaimTypes.Name, user.Name),
+new Claim(ClaimTypes.Email, user.Email)
+}, authenticationType: "LibraryAuth");
+
+context.User = new ClaimsPrincipal(identity);
+}
+else if (ProtectedPaths.Any(p => context.Request.Path.StartsWithSegments(p)))
+{
+context.Response.Redirect("/login");
+return; // corta el pipeline aquí, no llama a _next
+}
+
+await _next(context);
+
+namespace LibraryBlazor.Middleware;
+
+public static class AuthenticationMiddlewareExtensions
+{
+    public static IApplicationBuilder UseLibraryAuthentication(this IApplicationBuilder app)
+        => app.UseMiddleware<AuthenticationMiddleware>();
+}public static IApplicationBuilder UseLibraryAuthentication(this IApplicationBuilder app)
+}}}public static class AuthenticationMiddlewareExtensions
+{
+public static IApplicationBuilder UseLibraryAuthentication(this IApplicationBuilder app)
+=> app.UseMiddleware<AuthenticationMiddlewa    public static IApplicationBuilder UseLibraryAuthentication(this IApplicationBuilder app)
+        
+dir Middleware

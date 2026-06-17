@@ -17,6 +17,11 @@ public class User
 
     [Required]
     public string PasswordHash { get; set; } = string.Empty;
+    [Required]
+    public string Role { get; set; } = "User";
+
+    // Conveniencia para no comparar strings en todos lados
+    public bool IsAdmin => Role == "Admin";
 
     // Navigation
     public ICollection<Loan> Loans { get; set; } = new List<Loan>();

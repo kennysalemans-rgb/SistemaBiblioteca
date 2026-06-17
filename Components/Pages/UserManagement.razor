@@ -1,0 +1,173 @@
+@page "/admin/usuarios"
+@using LibraryBlazor.Models
+@using LibraryBlazor.Services
+@inject LibraryService LibraryService
+
+<h3>Administración de Usuarios</h3>
+
+@if (mensaje != null)
+{
+    <div class="alert @(mensajeOk ? "alert-success" : "alert-danger")" role="alert">
+        @mensaje
+    </div>
+}
+
+@if (usuarios == null)
+{
+    <p><em>Cargando...</em></p>
+}
+else
+{
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr>
+                <th>Nombre</th>
+                <th>Correo</th>
+                <th>Préstamos activos</th>
+                <th style="width: 280px;">Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var usuario in usuarios)
+            {
+                <tr>
+                    @if (editandoId == usuario.Id)
+                    {
+                        <td><input class="form-control" @bind="nombreEditado" /></td>
+                        <td><input class="form-control" @bind="correoEditado" /></td>
+                        <td>@préstamosPorUsuario.GetValueOrDefault(usuario.Id)</td>
+                        <td>
+                            <button class="btn btn-success btn-sm" @onclick="() => GuardarEdicionAsync(usuario)">
+                                Guardar
+                            </button>
+                            <button class="btn btn-secondary btn-sm" @onclick="CancelarEdicion">
+                                Cancelar
+                            </button>
+                        </td>
+                    }
+                    else if (confirmandoBorradoId == usuario.Id)
+                    {
+                        <td colspan="3">
+                            ¿Seguro que quieres eliminar a <strong>@usuario.Name</strong>?
+                        </td>
+                        <td>
+                            <button class="btn btn-danger btn-sm" @onclick="() => ConfirmarBorradoAsync(usuario)">
+                                Sí, eliminar
+                            </button>
+                            <button class="btn btn-secondary btn-sm" @onclick="CancelarBorrado">
+                                Cancelar
+                            </button>
+                        </td>
+                    }
+                    else
+                    {
+                        <td>@usuario.Name</td>
+                        <td>@usuario.Email</td>
+                        <td>@préstamosPorUsuario.GetValueOrDefault(usuario.Id)</td>
+                        <td>
+                            <button class="btn btn-outline-primary btn-sm" @onclick="() => EmpezarEdicion(usuario)">
+                                Editar
+                            </button>
+                            <button class="btn btn-outline-danger btn-sm" @onclick="() => PedirConfirmacionBorrado(usuario)">
+                                Eliminar
+                            </button>
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<User>? usuarios;
+    private Dictionary<int, int> préstamosPorUsuario = new();
+
+    // Estado de edición en línea
+    private int? editandoId;
+    private string nombreEditado = "";
+    private string correoEditado = "";
+
+    // Estado de confirmación de borrado
+    private int? confirmandoBorradoId;
+
+    private string? mensaje;
+    private bool mensajeOk;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarUsuariosAsync();
+    }
+
+    private async Task CargarUsuariosAsync()
+    {
+        usuarios = await LibraryService.GetAllUsersAsync();
+
+        préstamosPorUsuario.Clear();
+        foreach (var u in usuarios)
+        {
+            préstamosPorUsuario[u.Id] = await LibraryService.GetActiveLoanCountAsync(u.Id);
+        }
+    }
+
+    private void EmpezarEdicion(User usuario)
+    {
+        mensaje = null;
+        confirmandoBorradoId = null;
+        editandoId = usuario.Id;
+        nombreEditado = usuario.Name;
+        correoEditado = usuario.Email;
+    }
+
+    private void CancelarEdicion()
+    {
+        editandoId = null;
+    }
+
+    private async Task GuardarEdicionAsync(User usuario)
+    {
+        var actualizado = new User
+        {
+            Id = usuario.Id,
+            Name = nombreEditado,
+            Email = correoEditado
+        };
+
+        var (success, msg) = await LibraryService.UpdateUserAsync(actualizado);
+        mensaje = msg;
+        mensajeOk = success;
+
+        editandoId = null;
+
+        if (success)
+        {
+            await CargarUsuariosAsync();
+        }
+    }
+
+    private void PedirConfirmacionBorrado(User usuario)
+    {
+        mensaje = null;
+        editandoId = null;
+        confirmandoBorradoId = usuario.Id;
+    }
+
+    private void CancelarBorrado()
+    {
+        confirmandoBorradoId = null;
+    }
+
+    private async Task ConfirmarBorradoAsync(User usuario)
+    {
+        var (success, msg) = await LibraryService.DeleteUserAsync(usuario.Id);
+        mensaje = msg;
+        mensajeOk = success;
+
+        confirmandoBorradoId = null;
+
+        if (success)
+        {
+            await CargarUsuariosAsync();
+        }
+    }
+}

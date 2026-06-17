@@ -48,7 +48,7 @@ public class AuthService
     public void Logout() => CurrentUser = null;
 
     public bool IsLoggedIn => CurrentUser != null;
-
+    public bool IsAdmin => CurrentUser?.Role == "Admin";
     private static string HashPassword(string password)
     {
         var hasher = new Microsoft.AspNetCore.Identity.PasswordHasher<User>();

@@ -6,10 +6,15 @@
         <a class="navbar-brand fw-bold" href="/">LibrarySystem</a>
         <div class="ms-auto d-flex gap-2 align-items-center">
             @if (Auth.IsLoggedIn)
-            {
-                <span class="text-light me-2">User: @Auth.CurrentUser!.Name</span>
-                <a class="btn btn-sm btn-outline-light" href="/logout">Logout</a>
-            }
+            
+                {
+                    <span class="text-light me-2">User: @Auth.CurrentUser!.Name</span>
+                    @if (Auth.IsAdmin)
+                    {
+                        <a class="btn btn-sm btn-outline-light" href="/admin/usuarios">Usuarios</a>
+                    }
+                    <a class="btn btn-sm btn-outline-light" href="/logout">Logout</a>
+                }
             else
             {
                 <a class="btn btn-sm btn-outline-light" href="/login">Login</a>
